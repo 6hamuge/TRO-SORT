@@ -95,7 +95,7 @@ def damp_geometry_residual(residual, weight):
     # Hybrid-SORT measurement layout: x, y, area, confidence, aspect ratio.
     if residual.shape[0] != 5:
         raise RuntimeError(f"Expected the 5D Hybrid-SORT measurement, got {residual.shape}.")
-    residual[[0, 1, 2, 4]] *= weight
+    residual *= weight
 
 
 def method_ast(function):
