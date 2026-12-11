@@ -17,6 +17,7 @@ import csv
 import importlib
 import inspect
 import json
+import time
 import pickle
 import sys
 from collections import Counter
@@ -38,6 +39,39 @@ FLOW_MODES = {
     "oa_flow_rec": "flow_rec",
     "oa_flow_audit": "flow_audit",
     "oa_full": "full",
+    "oa_relink": "relink",
+    "oa_relink_null": "relink_null",
+    "oa_relink_inlist": "relink_inlist",
+    "oa_relink_grave": "relink_grave",
+    "oa_relink_fresh": "relink_fresh",
+    "oa_dbam_null": "dbam_null",
+    "oa_dbam2": "dbam2",
+    "oa_dbam12": "dbam12",
+    "oa_dbam12_grave": "dbam12_grave",
+}
+# 같은 재연결 모듈을 Hybrid-SORT(OAO, BAM 끔) 위에 붙인 모드
+HY_FLOW_MODES = {
+    "hy_relink_null": "relink_null",
+    "hy_relink": "relink",
+    "hy_relink_grave": "relink_grave",
+    "hy_relink_fresh": "relink_fresh",
+    "hy_dbam_null": "dbam_null",
+    "hy_dbam12": "dbam12",
+}
+# 구성요소 ablation (PR #2): 모드 -> (use_oao, use_bam, gaussian)
+ABLATION_MODES = {
+    "oao": (True, False, False),         # + OAO (가우시안 맵 없이 가림 면적 비율)
+    "oao_gm": (True, False, True),       # + OAO + GM
+    "oao_bam": (True, True, False),      # + OAO + BAM
+    "oao_bam_gm": (True, True, True),    # + OAO + BAM + GM (= oa_sort)
+}
+# 논문 재현 변형: 모드 -> (bam_full, gate_on_adjusted, use_oao, use_bam, gaussian)
+VARIANT_MODES = {
+    "oa_bam5": (True, False, True, True, True),          # 전체 구성 + BAM 5차원
+    "oa_gate_s": (False, True, True, True, True),        # 전체 구성 + 승인도 S 로
+    "oa_bam5_gate_s": (True, True, True, True, True),    # 둘 다
+    "oao_bam5": (True, False, True, True, False),        # OAO + BAM(5차원), GM 없음
+    "oao_gate_s": (False, True, True, False, False),     # OAO 단독 + 승인도 S 로
 }
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 
@@ -108,7 +142,8 @@ def main():
     sys.path.insert(0, str(a.code_dir.resolve()))
     import oa_sort_impl  # noqa: E402  (노트북이 생성한 재현 코드)
     from occflow.config import build_config  # noqa: E402
-    from occflow.integration.oa_flow import make_flow_tracker  # noqa: E402
+    from occflow.integration.oa_flow import (make_bam_full_tracker, make_flow_tracker,  # noqa: E402
+                                             make_gate_on_adjusted_tracker, make_lsa_only_tracker)
 
     cache = a.det_cache / a.sequence
     if (cache / "detections.npz").is_file():
@@ -138,6 +173,17 @@ def main():
     oa_config = oa_sort_impl.OAConfig(tau=a.tau, depth_pixels=a.depth_pixels, gaussian=not a.no_gaussian)
     OASort = oa_sort_impl.make_oa_tracker(base, kf.KalmanFilterNew_score_new)
     OAFlowSort = make_flow_tracker(base, kf.KalmanFilterNew_score_new, OASort)
+    LSAOnlySort = make_lsa_only_tracker(base, kf.KalmanFilterNew_score_new, OASort)
+    variant_classes = {}
+
+    def variant_class(bam_full, gate):
+        key = (bam_full, gate)
+        if key not in variant_classes:
+            cls = make_bam_full_tracker(base, kf.KalmanFilterNew_score_new) if bam_full else OASort
+            if gate:
+                cls = make_gate_on_adjusted_tracker(base, kf.KalmanFilterNew_score_new, cls)
+            variant_classes[key] = cls
+        return variant_classes[key]
 
     summary = {}
     for mode in [m.strip() for m in a.modes.split(",") if m.strip()]:
@@ -147,19 +193,38 @@ def main():
         elif mode == "oa_sort":
             tracker = OASort(*tracker_args, **tracker_kwargs,
                              oa_config=replace(oa_config, use_oao=True, use_bam=True))
+        elif mode == "hybrid_lsa":
+            tracker = LSAOnlySort(*tracker_args, **tracker_kwargs,
+                                  oa_config=replace(oa_config, use_oao=False, use_bam=False))
+        elif mode in VARIANT_MODES:
+            bam_full, gate, use_oao, use_bam, gaussian = VARIANT_MODES[mode]
+            tracker = variant_class(bam_full, gate)(
+                *tracker_args, **tracker_kwargs,
+                oa_config=replace(oa_config, use_oao=use_oao, use_bam=use_bam, gaussian=gaussian))
+        elif mode in ABLATION_MODES:
+            use_oao, use_bam, gaussian = ABLATION_MODES[mode]
+            tracker = OASort(*tracker_args, **tracker_kwargs,
+                             oa_config=replace(oa_config, use_oao=use_oao, use_bam=use_bam, gaussian=gaussian))
         elif mode in FLOW_MODES:
             flow_cfg = build_config(FLOW_MODES[mode], a.set if mode != "oa_null" else (), a.cfg
                                     if mode != "oa_null" else None)
             tracker = OAFlowSort(*tracker_args, **tracker_kwargs,
                                  oa_config=replace(oa_config, use_oao=True, use_bam=True),
                                  flow_config=flow_cfg)
+        elif mode in HY_FLOW_MODES:
+            flow_cfg = build_config(HY_FLOW_MODES[mode], a.set, a.cfg)
+            tracker = OAFlowSort(*tracker_args, **tracker_kwargs,
+                                 oa_config=replace(oa_config, use_oao=False, use_bam=False),
+                                 flow_config=flow_cfg)
         else:
-            raise SystemExit("unknown mode %s (hybrid, oa_sort, %s)" % (mode, ", ".join(FLOW_MODES)))
+            raise SystemExit("unknown mode %s (hybrid, oa_sort, hybrid_lsa, %s, %s)" % (
+                mode, ", ".join(ABLATION_MODES), ", ".join(FLOW_MODES)))
 
         name = mode + (a.tag if mode in FLOW_MODES and mode != "oa_null" else "")
         rows = []
         rewrite = flow_cfg is not None and flow_cfg.audit.enable and flow_cfg.audit.rewrite_past
         n_events = 0
+        t_start = time.perf_counter()
         for frame_number, (image_hw, boxes) in enumerate(zip(sizes, detections), 1):
             tracks = np.array(tracker.update(boxes.copy(), image_hw, image_hw), dtype=float).reshape(-1, 5)
             rows.append([frame_number, tracks])
@@ -177,6 +242,7 @@ def main():
                             tr[col == ib, 4] = ia
                 n_events = len(events)
 
+        track_sec = time.perf_counter() - t_start
         import oa_sort_val_runner as runner  # record_frame 재사용 (노트북과 같은 MOT 출력 형식)
         min_box_area = float(getattr(tracker.args, "min_box_area", 0))
         mode_dir = a.output / name
@@ -186,7 +252,7 @@ def main():
             for f, tr in rows:
                 total += runner.record_frame(tr, f, fh, min_box_area)
 
-        info = {"track_rows": total, "oa_stats": dict(getattr(tracker, "oa_stats", Counter()))}
+        info = {"track_rows": total, "track_sec": round(track_sec, 3), "oa_stats": dict(getattr(tracker, "oa_stats", Counter()))}
         if flow_cfg is not None:
             info["flow_config"] = flow_cfg.to_dict()
             info["flow_stats"] = dict(tracker.flow_hook.stats) if tracker.flow_hook else {}

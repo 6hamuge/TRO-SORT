@@ -88,9 +88,10 @@ if want data; then
 fi
 
 if want weights; then
-  echo "== YOLOX 가중치 (Hybrid-SORT README 의 ocsort_dance_model.pth.tar)"
+  echo "== YOLOX 가중치 (Hybrid-SORT DanceTrack exp 의 bytetrack_dance_model.pth.tar)"
   mkdir -p "$REPO/pretrained"
-  CK="$REPO/pretrained/ocsort_dance_model.pth.tar"
+  # ocsort_dance_model.pth.tar 와 sha256 동일 (b8d1afba...3321)
+  CK="$REPO/pretrained/bytetrack_dance_model.pth.tar"
   if [[ ! -s "$CK" ]]; then
     "$PY" - "$CK" <<'EOF'
 import pathlib, sys, gdown

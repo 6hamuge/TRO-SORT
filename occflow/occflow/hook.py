@@ -17,7 +17,7 @@ from scipy.optimize import linear_sum_assignment
 
 from .config import AuditConfig, FlowConfig, RecoveryConfig
 from .geometry import center, coverage, iou_matrix, wh
-from .history import OcclusionHistory, flow_mismatch
+from .history import OcclusionHistory, flow_mismatch, variant_prediction
 from .occlusion import observe_pair
 
 
@@ -133,6 +133,8 @@ class OcclusionFlowHook:
             rel = pred.consistency
             if self.cfg.use_depth:
                 rel *= 0.5 + 0.5 * pred.depth_conf
+            # 실험 A~E 대조군: 활성화·신뢰도는 위의 history 기준 그대로, 예측 위치만 교체
+            pred = variant_prediction(pred, h, frame, self.cfg, track_boxes[i], track_boxes[pr], tid)
             mism = []
             partner_w = 1.0
             for j in C:

@@ -33,6 +33,15 @@ class FlowConfig:
     trust_mismatch: float = 0.6  # 이력과 이 이상 어긋나는 관측은 이력에 넣지 않음 (오연결 누적 방지)
     max_pending: int = 5         # 연속 불일치가 이만큼 쌓이면 새 흐름으로 이력 재시작
     log_all: bool = False        # 비활성 사유까지 모두 로그
+    # 실험 A~E 대조군: adjust() 에서 '예측 가림 위치'를 만드는 방식만 바꾼다.
+    # 활성화 조건, 후보, 신뢰도, 비용 정규화는 모두 history 와 같다 (이력 내용도 같다).
+    #   history  : 이력 직선 적합, 상대 오프셋 + 교집합 위치 (실험 C)
+    #   current  : 현재 프레임 칼만 예측 박스 두 개로 계산, 이력 미사용 (실험 B)
+    #   relmotion: 이력 직선 적합 중 상대 오프셋(상대 운동)만, 교집합 위치 항 끔 (실험 B')
+    #   mean     : 이력 평균, 순서 정보 없음 (실험 E)
+    #   shuffle  : 이력 값의 시간 순서를 섞은 뒤 직선 적합 (실험 E, shuffle_seed)
+    predictor: str = "history"
+    shuffle_seed: int = 0
 
 
 @dataclass
@@ -59,10 +68,42 @@ class AuditConfig:
 
 
 @dataclass
+class RelinkConfig:
+    """온라인 재연결 (사후 c_real 의 온라인판, 미래 정보 없음).
+    새 트랙을 만들기 직전, 남는 고신뢰 검출을 '다른 사람과 겹친 채 놓친 트랙'과 비교해 옛 ID 로 잇는다.
+    값은 tools/oracle_relink.py 의 c_real 설정 그대로."""
+    enable: bool = False
+    memory: int = 60             # 마지막 관측 후 이 프레임 이내만 후보
+    contact_iou: float = 0.1     # 마지막 관측 때 다른 트랙과 IoU >= 이 값이어야 후보 (뭉침 안에서 놓침)
+    vel_len: int = 5
+    max_extrap: int = 10
+    lam: float = 1.0             # 비용 = 이동 거리/높이 + lam * |log 높이비|
+    max_cost: float = 1.0
+    margin: float = 0.2          # 1등과 2등 비용 차이
+    use_inlist: bool = True      # 아직 추적기 목록에 있는(max_age 이내) 잃은 트랙: update 로 칼만 상태를 잇는다
+    use_grave: bool = True       # max_age 를 넘겨 삭제된 트랙: 새 칼만 상태 + 옛 ID
+    inlist_fresh: bool = False   # 목록 안 트랙도 update 대신 '새 칼만 상태 + 옛 ID' 로 교체 (묘지 방식)
+
+
+@dataclass
+class DBAMConfig:
+    """방향별 BAM (github_posts/issue_related_work_directional_bam.md).
+    매칭된 검출 박스의 네 변마다 앞사람 박스에 덮인 비율 c_e 를 재고,
+    칼만 갱신에 넣는 박스의 각 변 = c_e * 예측 변 + (1 - c_e) * 검출 변.  관측 기록(출력 박스)은 원래 검출 그대로."""
+    enable: bool = False
+    stages: str = "12"           # "2": 2단계(저신뢰) 매칭만, "12": 1단계(고신뢰) + 2단계
+    null: bool = False           # 동작 검증: c_e = 0, 2단계 가중치는 기존 BAM 그대로 -> 출력 = 원래 추적기
+    strip: float = 0.1           # 변 안쪽 띠 두께 (박스 크기 대비)
+    depth_pixels: float = 5.0    # 앞사람 판정: 아래 끝이 이 값보다 더 아래 (OAM 과 같음)
+
+
+@dataclass
 class ExperimentConfig:
     flow: FlowConfig = field(default_factory=FlowConfig)
     recovery: RecoveryConfig = field(default_factory=RecoveryConfig)
     audit: AuditConfig = field(default_factory=AuditConfig)
+    relink: RelinkConfig = field(default_factory=RelinkConfig)
+    dbam: DBAMConfig = field(default_factory=DBAMConfig)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -88,6 +129,17 @@ PRESETS = {
     "rec": dict(_ALL_OFF, **{"recovery.enable": True}),
     "audit": dict(_ALL_OFF, **{"audit.enable": True}),
     "full": {"flow.enable": True, "recovery.enable": True, "audit.enable": True},
+    # 온라인 재연결 (훅과 독립. any_enabled 에 넣지 않아 다른 모듈 코드 경로는 타지 않는다)
+    "relink": dict(_ALL_OFF, **{"relink.enable": True}),
+    "relink_null": dict(_ALL_OFF, **{"relink.enable": True, "relink.max_cost": -1.0}),  # 출력 = oa_sort 여야 함
+    "relink_inlist": dict(_ALL_OFF, **{"relink.enable": True, "relink.use_grave": False}),
+    "relink_grave": dict(_ALL_OFF, **{"relink.enable": True, "relink.use_inlist": False}),
+    "relink_fresh": dict(_ALL_OFF, **{"relink.enable": True, "relink.inlist_fresh": True}),
+    "dbam_null": dict(_ALL_OFF, **{"dbam.enable": True, "dbam.null": True}),
+    "dbam2": dict(_ALL_OFF, **{"dbam.enable": True, "dbam.stages": "2"}),
+    "dbam12": dict(_ALL_OFF, **{"dbam.enable": True, "dbam.stages": "12"}),
+    "dbam12_grave": dict(_ALL_OFF, **{"dbam.enable": True, "dbam.stages": "12",
+                                      "relink.enable": True, "relink.use_inlist": False}),
 }
 
 

@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional, Tuple
 
 import numpy as np
@@ -142,6 +142,52 @@ class OcclusionHistory:
         depth_conf = float(np.mean([e.depth_conf for e in all_ov])) if all_ov else 0.0
         return FlowPrediction(dx, dy, sx, sy, u, v, su, sv, consistency, depth_conf,
                               len(E), gap, last)
+
+
+def variant_prediction(pred: FlowPrediction, h: "OcclusionHistory", frame: int, cfg, track_box,
+                       partner_box, track_id: int = 0) -> FlowPrediction:
+    """실험 A~E 대조군. pred(history 방식)의 신뢰도·불확실성·활성화는 그대로 두고
+    예측 위치(dx, dy, u, v)만 cfg.predictor 방식으로 바꾼다."""
+    mode = getattr(cfg, "predictor", "history")
+    if mode == "history":
+        return pred
+    if mode == "relmotion":
+        return replace(pred, u=None, v=None)
+    if mode == "current":
+        dx, dy = relative_offset(track_box, partner_box)
+        inter = intersection_box(track_box, partner_box)
+        u = v = None
+        if inter is not None:
+            u, v = relative_center(track_box, inter)
+            u, v = float(np.clip(u, -0.25, 1.25)), float(np.clip(v, -0.25, 1.25))
+        su = pred.su if pred.su > 0 else max(pred.sx, cfg.sigma_floor)
+        sv = pred.sv if pred.sv > 0 else max(pred.sy, cfg.sigma_floor)
+        return replace(pred, dx=float(dx), dy=float(dy), u=u, v=v, su=su, sv=sv)
+    E = list(h.entries)[-cfg.fit_len:]
+    ov = [e for e in E if e.state == OverlapState.OVERLAP]
+    if mode == "mean":
+        dx = float(np.mean([e.dx for e in E]))
+        dy = float(np.mean([e.dy for e in E]))
+        u = v = None
+        if pred.u is not None and len(ov) >= 2:
+            u = float(np.clip(np.mean([e.u for e in ov]), -0.25, 1.25))
+            v = float(np.clip(np.mean([e.v for e in ov]), -0.25, 1.25))
+        return replace(pred, dx=dx, dy=dy, u=u, v=v)
+    if mode == "shuffle":
+        rng = np.random.default_rng([int(cfg.shuffle_seed), int(track_id) & 0xFFFFFFFF, int(frame)])
+        fs = np.array([e.frame for e in E], dtype=float)
+        perm = rng.permutation(len(E))
+        dx, _ = _linfit(fs, np.array([e.dx for e in E])[perm], float(frame))
+        dy, _ = _linfit(fs, np.array([e.dy for e in E])[perm], float(frame))
+        u = v = None
+        if pred.u is not None and len(ov) >= 2:
+            fu = np.array([e.frame for e in ov], dtype=float)
+            pu = rng.permutation(len(ov))
+            u, _ = _linfit(fu, np.array([e.u for e in ov])[pu], float(frame))
+            v, _ = _linfit(fu, np.array([e.v for e in ov])[pu], float(frame))
+            u, v = float(np.clip(u, -0.25, 1.25)), float(np.clip(v, -0.25, 1.25))
+        return replace(pred, dx=dx, dy=dy, u=u, v=v)
+    raise ValueError("unknown flow.predictor: %s" % mode)
 
 
 def flow_mismatch(pred: FlowPrediction, cand_box, partner_box) -> float:

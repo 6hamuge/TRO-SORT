@@ -4,7 +4,7 @@
 #   SEQS="dancetrack0026" MODES="oa_sort,oa_null,oa_flow" bash run_local.sh
 #   SEQS=all bash run_local.sh                          # val 전체 (val_seqmap.txt)
 #   TAG=_w05 FLOW_SET="flow.weight=0.5" bash run_local.sh
-# 결과: $OCC_ROOT/results  (det_cache / runs / eval / analysis)
+# 결과: $OUT (기본 $OCC_ROOT/results: runs / eval / analysis), 검출 캐시: $DET_CACHE
 set -euo pipefail
 
 OCC_ROOT="${OCC_ROOT:-$HOME/occ}"
@@ -15,9 +15,10 @@ PY="$OCC_ROOT/venv/bin/python"
 EVAL_PY="$OCC_ROOT/trackeval_venv/bin/python"
 CODE_DIR="$OCC_ROOT/code_dir"
 VAL="$OCC_ROOT/data/val"
-CK="$REPO/pretrained/ocsort_dance_model.pth.tar"
+CK="$REPO/pretrained/bytetrack_dance_model.pth.tar"   # Hybrid-SORT exp 의 self.ckpt (ocsort_dance_model 과 sha256 동일)
 EXP="$REPO/exps/example/mot/yolox_dancetrack_val_hybrid_sort.py"
-OUT="$OCC_ROOT/results"
+OUT="${OUT:-$OCC_ROOT/results}"
+DET_CACHE="${DET_CACHE:-$OCC_ROOT/results/det_cache}"
 SEQS="${SEQS:-dancetrack0026 dancetrack0079}"
 MODES="${MODES:-hybrid,oa_sort,oa_null,oa_flow,oa_rec,oa_audit,oa_flow_rec,oa_flow_audit,oa_full}"
 TAG="${TAG:-}"
@@ -25,12 +26,12 @@ FLOW_SET="${FLOW_SET:-}"
 if [[ "$SEQS" == all ]]; then
   SEQS="$(tail -n +2 "$OCC_ROOT/data/val_seqmap.txt" | tr -d '\r' | xargs)"
 fi
-mkdir -p "$OUT/det_cache" "$OUT/runs" "$OUT/logs"
+mkdir -p "$DET_CACHE" "$OUT/runs" "$OUT/logs"
 export PYTHONPATH="$REPO" MPLBACKEND=Agg OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 YOLOX_DATADIR="$REPO/datasets"
 
 echo "== 추적 ($MODES)"
 for seq in $SEQS; do
-  args=(--repo "$REPO" --code_dir "$CODE_DIR" --det_cache "$OUT/det_cache" --output "$OUT/runs"
+  args=(--repo "$REPO" --code_dir "$CODE_DIR" --det_cache "$DET_CACHE" --output "$OUT/runs"
         --sequence "$seq" --modes "$MODES" --frames "$VAL/$seq/img1" --weights "$CK" --config "$EXP" --fp16)
   [[ -n "$TAG" ]] && args+=(--tag "$TAG")
   [[ -n "$FLOW_SET" ]] && args+=(--set $FLOW_SET)
@@ -92,5 +93,5 @@ for n in oa_sort "${NAMES[@]}"; do
   RES+=("$n=$OUT/runs/$n")
 done
 "$PY" "$OCCFLOW/tools/analyze_failures.py" --gt_root "$VAL" --res "${RES[@]}" \
-  --det_root "$OUT/det_cache" --seqs $SEQS --out "$OUT/analysis$TAG" | tee "$OUT/logs/analysis$TAG.log"
+  --det_root "$DET_CACHE" --seqs $SEQS --out "$OUT/analysis$TAG" | tee "$OUT/logs/analysis$TAG.log"
 echo "done -> $OUT"
