@@ -1,0 +1,42 @@
+{
+  "takeover": {
+    "n": 1088,
+    "share": 0.4561844863731656,
+    "wrong_frames_total": 53922,
+    "dur_mean": 49.560661764705884,
+    "dur_p50": 7.0,
+    "dur_p90": 140.30000000000007,
+    "flag_recall": 0.5542279411764706,
+    "share_of_wrong_frames": 0.3950011354396349
+  },
+  "pair_swap": {
+    "n": 625,
+    "share": 0.2620545073375262,
+    "wrong_frames_total": 44900,
+    "dur_mean": 71.84,
+    "dur_p50": 11.0,
+    "dur_p90": 210.60000000000002,
+    "flag_recall": 0.592,
+    "share_of_wrong_frames": 0.3289112232713847
+  },
+  "steal": {
+    "n": 552,
+    "share": 0.23144654088050315,
+    "wrong_frames_total": 26906,
+    "dur_mean": 48.742753623188406,
+    "dur_p50": 12.0,
+    "dur_p90": 141.90000000000003,
+    "flag_recall": 0.5181159420289855,
+    "share_of_wrong_frames": 0.1970976697848525
+  },
+  "orphan": {
+    "n": 120,
+    "share": 0.050314465408805034,
+    "wrong_frames_total": 10783,
+    "dur_mean": 89.85833333333333,
+    "dur_p50": 13.0,
+    "dur_p90": 324.1,
+    "flag_recall": 0.6,
+    "share_of_wrong_frames": 0.07898997150412787
+  }
+}

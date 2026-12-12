@@ -1,0 +1,49 @@
+{
+  "params": {
+    "use_out": true,
+    "use_int": true,
+    "resolve_frames": 5,
+    "close_iou": 0.05,
+    "max_open": 90,
+    "max_missing": 10,
+    "hist_len": 10,
+    "vel_len": 5,
+    "vel_cap": 15,
+    "lam_h": 1.0,
+    "delta_rel": 0.5,
+    "delta_abs": 0.2,
+    "retro": false
+  },
+  "thr": {
+    "rate": 0.025,
+    "out_margin": 0.18357049677181508,
+    "int_margin": 0.12925694920911485,
+    "n": 211919,
+    "union_flag_rate": 0.04196414667868384
+  },
+  "n_events": 1183,
+  "decisions": {
+    "swap": 9,
+    "keep": 644,
+    "timeout": 530
+  },
+  "decision_vs_truth": {
+    "keep": {
+      "kept": 464,
+      "other": 146,
+      "swapped": 14,
+      "unknown": 20
+    },
+    "timeout": {
+      "unknown": 315,
+      "kept": 124,
+      "other": 73,
+      "swapped": 18
+    },
+    "swap": {
+      "swapped": 6,
+      "other": 1,
+      "kept": 2
+    }
+  }
+}

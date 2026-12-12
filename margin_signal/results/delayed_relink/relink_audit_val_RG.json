@@ -1,0 +1,61 @@
+{
+ "categories": {
+  "first": {
+   "n": 239,
+   "g_frames": 77539
+  },
+  "gap30": {
+   "n": 37,
+   "g_frames": 6759
+  },
+  "gap30_c": {
+   "n": 33,
+   "g_frames": 5766
+  },
+  "gap30_nc": {
+   "n": 4,
+   "g_frames": 993
+  },
+  "gap60": {
+   "n": 4,
+   "g_frames": 563
+  },
+  "gap60_c": {
+   "n": 3,
+   "g_frames": 551
+  },
+  "gap60_nc": {
+   "n": 1,
+   "g_frames": 12
+  },
+  "gap60p": {
+   "n": 10,
+   "g_frames": 805
+  },
+  "gap60p_c": {
+   "n": 8,
+   "g_frames": 783
+  },
+  "gap60p_nc": {
+   "n": 2,
+   "g_frames": 22
+  },
+  "no_gt": {
+   "n": 84,
+   "g_frames": 0
+  },
+  "p_elsewhere": {
+   "n": 24,
+   "g_frames": 3149
+  },
+  "taken": {
+   "n": 241,
+   "g_frames": 31255
+  }
+ },
+ "long_gap_relinks": {
+  "wrong": 46,
+  "unknown": 78,
+  "correct": 25
+ }
+}
