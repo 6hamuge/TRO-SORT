@@ -36,11 +36,14 @@ class DelayedRelinker:
                 self.birth[i], self.lab[i] = f, i
             self.boxes[i][f] = b
 
-    def emit(self, g):
-        """프레임 g 확정. push 된 프레임(<= g+K-1)만 본다."""
+    def decide(self, g):
+        """프레임 g 에서 태어난 ID 를 이을지 정한다. push 된 프레임(<= g+K-1)만 본다."""
         if self.a.max_cost >= 0 and g != self.first_frame:
             for t in [i for i in self.frames.get(g, {}) if self.birth[i] == g]:
                 self._decide(t, g)
+
+    def emit(self, g):
+        """프레임 g 의 라벨을 확정해 내보낸다."""
         cur = self.frames.get(g, {})
         by = defaultdict(list)
         for i in cur:
@@ -88,7 +91,11 @@ def run(frames, a):
             r.push(f, {i: b for i, (b, _) in frames.get(f, {}).items()})
         g = f - a.K + 1
         if lo <= g <= hi:
-            out[g] = r.emit(g)
+            r.decide(g)
+            if not a.online:
+                out[g] = r.emit(g)
+        if a.online and f <= hi:                 # 지연 없음: 이미 내보낸 프레임은 고치지 않고, 지금부터 옛 ID 를 쓴다
+            out[f] = r.emit(f)
     return out
 
 
@@ -97,7 +104,7 @@ def main():
     for k in ("res", "seqmap", "out"):
         ap.add_argument("--" + k, required=True)
     for k, t, d in (("K", int, 10), ("W", int, 30), ("max_cost", float, 1.0), ("margin", float, 0.5),
-                    ("lam", float, 1.0), ("cap", int, 10), ("vel_len", int, 5), ("contact", int, 0)):
+                    ("lam", float, 1.0), ("cap", int, 10), ("vel_len", int, 5), ("contact", int, 0), ("online", int, 0)):
         ap.add_argument("--" + k, type=t, default=d)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
