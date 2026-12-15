@@ -1,0 +1,163 @@
+{
+ "n": 1088,
+ "wrong_frames": 53922,
+ "q_fate": {
+  "gone": {
+   "n": 326,
+   "wrong_frames": 16708,
+   "dur_p50": 11.0,
+   "flag": 0.5245398773006135
+  },
+  "gn": {
+   "n": 273,
+   "wrong_frames": 2170,
+   "dur_p50": 2.0,
+   "flag": 0.5787545787545788
+  },
+  "gp": {
+   "n": 241,
+   "wrong_frames": 20490,
+   "dur_p50": 21.0,
+   "flag": 0.6348547717842323
+  },
+  "unmatched": {
+   "n": 129,
+   "wrong_frames": 8998,
+   "dur_p50": 12.0,
+   "flag": 0.5038759689922481
+  },
+  "other": {
+   "n": 119,
+   "wrong_frames": 5556,
+   "dur_p50": 12.0,
+   "flag": 0.47058823529411764
+  }
+ },
+ "gp_fate": {
+  "t_back": {
+   "n": 432,
+   "wrong_frames": 1406,
+   "dur_p50": 2.0,
+   "flag": 0.5115740740740741
+  },
+  "other": {
+   "n": 343,
+   "wrong_frames": 21679,
+   "dur_p50": 20.0,
+   "flag": 0.565597667638484
+  },
+  "q": {
+   "n": 203,
+   "wrong_frames": 21812,
+   "dur_p50": 42.0,
+   "flag": 0.6403940886699507
+  },
+  "newborn": {
+   "n": 95,
+   "wrong_frames": 8680,
+   "dur_p50": 30.0,
+   "flag": 0.5473684210526316
+  },
+  "none": {
+   "n": 15,
+   "wrong_frames": 345,
+   "dur_p50": 7.0,
+   "flag": 0.4
+  }
+ },
+ "cross": {
+  "gn|t_back": {
+   "n": 204,
+   "wrong_frames": 532
+  },
+  "gp|q": {
+   "n": 170,
+   "wrong_frames": 19024
+  },
+  "gone|other": {
+   "n": 153,
+   "wrong_frames": 10410
+  },
+  "gone|t_back": {
+   "n": 103,
+   "wrong_frames": 422
+  },
+  "other|other": {
+   "n": 60,
+   "wrong_frames": 3761
+  },
+  "gone|newborn": {
+   "n": 59,
+   "wrong_frames": 5680
+  },
+  "unmatched|other": {
+   "n": 53,
+   "wrong_frames": 5020
+  },
+  "gn|other": {
+   "n": 51,
+   "wrong_frames": 1182
+  },
+  "gp|t_back": {
+   "n": 43,
+   "wrong_frames": 119
+  },
+  "other|t_back": {
+   "n": 41,
+   "wrong_frames": 184
+  },
+  "unmatched|t_back": {
+   "n": 41,
+   "wrong_frames": 149
+  },
+  "gp|other": {
+   "n": 26,
+   "wrong_frames": 1306
+  },
+  "unmatched|q": {
+   "n": 21,
+   "wrong_frames": 2018
+  },
+  "unmatched|newborn": {
+   "n": 12,
+   "wrong_frames": 1669
+  },
+  "gn|newborn": {
+   "n": 11,
+   "wrong_frames": 180
+  },
+  "other|newborn": {
+   "n": 11,
+   "wrong_frames": 1110
+  },
+  "gone|none": {
+   "n": 11,
+   "wrong_frames": 196
+  },
+  "gn|q": {
+   "n": 7,
+   "wrong_frames": 276
+  },
+  "other|q": {
+   "n": 5,
+   "wrong_frames": 494
+  },
+  "gp|newborn": {
+   "n": 2,
+   "wrong_frames": 41
+  },
+  "other|none": {
+   "n": 2,
+   "wrong_frames": 7
+  },
+  "unmatched|none": {
+   "n": 2,
+   "wrong_frames": 142
+  }
+ },
+ "q_gap_q": [
+  1.0,
+  4.0,
+  47.30000000000007
+ ]
+}
