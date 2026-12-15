@@ -4,7 +4,7 @@
 
 #### TRO-SORT는 여럿이 겹친 뒤에도 같은 사람에게 같은 ID를 지켜 주는, 궤적만 쓰는 다중 객체 추적기입니다.
 
-> **TRO-SORT: Re-linking Lost Tracks with Box Trajectories Only**
+> **TRO-SORT: Tracklet Re-linking under Occlusion for Online Multi-Object Tracking**
 > Computer Vision Course Project, Fall 2026
 
 ## Abstract
