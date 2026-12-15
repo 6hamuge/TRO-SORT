@@ -1,10 +1,10 @@
-# TRO-SORT
+<img width="1209" height="666" alt="fig_multiframe" src="https://github.com/user-attachments/assets/c8a9ca15-27f0-4e07-b180-663a6b7a1721" /># TRO-SORT
 
 ![Python](https://img.shields.io/static/v1?label=By&message=Python&color=blue) ![Course](https://img.shields.io/static/v1?label=Computer%20Vision&message=Fall%202026&color=orange)
 
 #### TRO-SORT는 여럿이 겹친 뒤에도 같은 사람에게 같은 ID를 지켜 주는, 궤적만 쓰는 다중 객체 추적기입니다.
 
-> **TRO-SORT: Tracklet Re-linking under Occlusion for Online Multi-Object Tracking**
+> **TRO-SORT: Re-linking Lost Tracks with Box Trajectories Only**
 > Computer Vision Course Project, Fall 2026
 
 ## Abstract
@@ -33,17 +33,38 @@ TRO-SORT는 바로 이 순간을 고칩니다.
 
 **① R-grave: 겹친 채 사라진 박스를 보관했다가, 다시 나타나면 같은 ID로 잇는다**
 
-<p align="center"><img src="assets/rgrave.jpg" width="800"/></p>
+<p align="center"><img src="<img width="800" alt="fig_rgrave" src="https://github.com/user-attachments/assets/4f0b30f0-2bd4-4344-b713-3dd9e76fd665" />
+"/></p>
+
+추적기에서 지워진 트랙 L의 마지막 중심을 $c_L$, 키를 $h_L$, 마지막 관측 5개로 구한 속도를 $v$라고 합니다. 다시 나타난 검출 $(c_{new}, h_{new})$와의 비용은 다음과 같습니다.
+
+$$\hat{p} = c_L + v \cdot \min(\Delta t,\ 10)$$
+
+$$C = \frac{\lVert c_{new} - \hat{p} \rVert}{h_L} + \left| \log \frac{h_{new}}{h_L} \right|$$
+
+- 1등 비용 $C_1 \le 1.0$이고 2등과의 차이 $C_2 - C_1 \ge 0.2$일 때만 예전 ID를 붙입니다.
+- **위 장면 (0047, ID 7, 43프레임 뒤):** 거리 항 0.31 + 키 항 0.37 = **C ≈ 0.69 ≤ 1.0** → ID 7 복구
 
 **② 여러 프레임 재연결: 새 ID를 5프레임 지켜본 뒤, 예전 ID로 바꾼다**
 
-<p align="center"><img src="assets/multiframe_relink.jpg" width="800"/></p>
+<p align="center"><img src="<img width="800" alt="fig_multiframe" src="https://github.com/user-attachments/assets/3bbd130f-4361-47d7-9f35-32cb721fe774" />
+"/></p>
+
+끊긴 ID의 마지막 중심 $c_{old}$와 속도 $v_{old}$, 새 ID의 첫 중심 $c_{new}$와 처음 5프레임으로 구한 속도 $v_{new}$를 씁니다. 끊긴 궤적은 앞으로, 새 궤적은 뒤로 이어 그려서 둘 다 가까운지 봅니다.
+
+$$d_1 = \lVert c_{old} + v_{old}\,\Delta - c_{new} \rVert, \qquad d_2 = \lVert c_{new} - v_{new}\,\Delta - c_{old} \rVert, \qquad \Delta = \min(\text{gap},\ 10)$$
+
+$$C = \frac{d_1 + d_2}{2\,h_{old}} + \left| \log \frac{h_{new}}{h_{old}} \right|$$
+
+- 최근 90프레임 안에 끊긴 ID가 후보입니다. $C_1 \le 2.0$이고 $C_2 - C_1 \ge 0.5$이면 판정 이후 프레임부터 예전 ID로 내보냅니다.
+- **위 장면 (0047, 새 ID 23):** 후보 4개 중 ID 10이 **C₁ = 0.74**, 2등 ID 4는 C₂ = 2.13 → 차이 1.39 ≥ 0.5 → ID 10으로 교체
 
 ### Example (DanceTrack val 0047)
 
 OA-SORT는 겹침이 풀린 뒤 새 ID(23)를 주고, TRO-SORT는 원래 ID(10)를 지킵니다. 가운데 칸의 점선은 가려진 사람의 정답 위치입니다.
 
-<p align="center"><img src="assets/example_dancetrack0047.jpg" width="900"/></p>
+<p align="center"><img src="<img width="800" alt="example_dancetrack0047" src="https://github.com/user-attachments/assets/0aded148-5671-4077-aee0-d4be5ca2f1b6" />
+"/></p>
 
 ## Tracking performance
 
@@ -95,7 +116,7 @@ OA-SORT는 겹침이 풀린 뒤 새 ID(23)를 주고, TRO-SORT는 원래 ID(10)�
 ### R-grave (inside the tracker)
 1. 추적기가 지운 트랙 중 **다른 사람과 겹친 채(IoU ≥ 0.1) 사라진 트랙**만 최대 60프레임 동안 보관합니다.
 2. 새 트랙을 만들기 직전에, 남은 고신뢰 검출을 보관 트랙의 예상 위치와 비교합니다. 예상 위치는 마지막 속도로 이어 그린 위치입니다.
-   - `cost = 거리 / 키 + |log(키 비율)|`
+   - 비용 식은 위 [Pipeline](#pipeline) ①을 보세요.
 3. 1등 비용 ≤ 1.0이고 2등보다 0.2 이상 낮을 때만 예전 ID를 붙입니다. 칼만 상태는 새로 시작합니다.
 
 ### Multi-frame relink (on the tracker output)
