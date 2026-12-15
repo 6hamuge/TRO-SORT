@@ -1,4 +1,4 @@
-<img width="1209" height="666" alt="fig_multiframe" src="https://github.com/user-attachments/assets/c8a9ca15-27f0-4e07-b180-663a6b7a1721" /># TRO-SORT
+# TRO-SORT
 
 ![Python](https://img.shields.io/static/v1?label=By&message=Python&color=blue) ![Course](https://img.shields.io/static/v1?label=Computer%20Vision&message=Fall%202026&color=orange)
 
@@ -33,8 +33,7 @@ TRO-SORT는 바로 이 순간을 고칩니다.
 
 **① R-grave: 겹친 채 사라진 박스를 보관했다가, 다시 나타나면 같은 ID로 잇는다**
 
-<p align="center"><img src="<img width="800" alt="fig_rgrave" src="https://github.com/user-attachments/assets/4f0b30f0-2bd4-4344-b713-3dd9e76fd665" />
-"/></p>
+<p align="center"><img src="assets/fig_rgrave.png" width="800"/></p>
 
 추적기에서 지워진 트랙 L의 마지막 중심을 $c_L$, 키를 $h_L$, 마지막 관측 5개로 구한 속도를 $v$라고 합니다. 다시 나타난 검출 $(c_{new}, h_{new})$와의 비용은 다음과 같습니다.
 
@@ -47,8 +46,7 @@ $$C = \frac{\lVert c_{new} - \hat{p} \rVert}{h_L} + \left| \log \frac{h_{new}}{h
 
 **② 여러 프레임 재연결: 새 ID를 5프레임 지켜본 뒤, 예전 ID로 바꾼다**
 
-<p align="center"><img src="<img width="800" alt="fig_multiframe" src="https://github.com/user-attachments/assets/3bbd130f-4361-47d7-9f35-32cb721fe774" />
-"/></p>
+<p align="center"><img src="assets/fig_multiframe.png" width="800"/></p>
 
 끊긴 ID의 마지막 중심 $c_{old}$와 속도 $v_{old}$, 새 ID의 첫 중심 $c_{new}$와 처음 5프레임으로 구한 속도 $v_{new}$를 씁니다. 끊긴 궤적은 앞으로, 새 궤적은 뒤로 이어 그려서 둘 다 가까운지 봅니다.
 
@@ -63,8 +61,7 @@ $$C = \frac{d_1 + d_2}{2\,h_{old}} + \left| \log \frac{h_{new}}{h_{old}} \right|
 
 OA-SORT는 겹침이 풀린 뒤 새 ID(23)를 주고, TRO-SORT는 원래 ID(10)를 지킵니다. 가운데 칸의 점선은 가려진 사람의 정답 위치입니다.
 
-<p align="center"><img src="<img width="800" alt="example_dancetrack0047" src="https://github.com/user-attachments/assets/0aded148-5671-4077-aee0-d4be5ca2f1b6" />
-"/></p>
+<p align="center"><img src="assets/example_dancetrack0047.jpg" width="900"/></p>
 
 ## Tracking performance
 
