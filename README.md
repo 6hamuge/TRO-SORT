@@ -1,15 +1,178 @@
 # TRO-SORT
-Temporal Relative Occlusion-Aware Multi-Object Tracking
 
-Computer Vision Course Project | Fall 2026
+![Python](https://img.shields.io/static/v1?label=By&message=Python&color=blue) ![Course](https://img.shields.io/static/v1?label=Computer%20Vision&message=Fall%202026&color=orange)
 
-## Overview
-This project explores temporal changes in relative
-bounding-box overlap locations to improve data
-association and reduce ID switches during occlusion.
+#### TRO-SORT는 여럿이 겹친 뒤에도 같은 사람에게 같은 ID를 지켜 주는, 궤적만 쓰는 다중 객체 추적기입니다.
 
-## Baseline
-OA-SORT
+> **TRO-SORT: Re-linking Lost Tracks with Box Trajectories Only**
+> Computer Vision Course Project, Fall 2026
 
-## Proposed Method
-Temporal Relative Occlusion History
+## Abstract
+
+다중 객체 추적(MOT)은 매 프레임에서 사람을 찾고, 같은 사람에게 같은 번호(ID)를 계속 붙이는 일입니다. 군무나 스포츠처럼 비슷한 옷을 입은 사람들이 자주 겹치는 장면에서는 외형 정보가 거의 도움이 되지 않고, 겹침이 풀린 뒤 ID가 바뀌는 오류가 잦습니다.
+
+DanceTrack에서 오류를 직접 측정해 보니 두 가지가 확인됐습니다.
+- **3명 이상이 오래 겹칠 때** 오류율이 2~3배로 뛰었습니다.
+- 그 오류의 **69%는 추적기가 사람을 놓친 뒤 다시 찾지 못하고 새 ID를 준 경우**였습니다.
+
+TRO-SORT는 바로 이 순간을 고칩니다.
+- 겹친 채 사라진 사람을 잠시 보관했다가(**R-grave**), 다시 나타나면 박스 궤적만으로 예전 ID를 찾아 줍니다.
+- 새 ID를 몇 프레임 지켜본 뒤 더 확실하게 다시 잇습니다(**여러 프레임 재연결**).
+
+학습도 외형 특징도 쓰지 않고, 기존 추적기 위에 그대로 덧붙여 실시간으로 동작합니다.
+
+### Highlights
+
+- **같은 검출 조건에서 DeepSORT, ByteTrack, OC-SORT, Hybrid-SORT, OA-SORT보다** DanceTrack과 SportsMOT 모두에서 IDF1과 AssA가 가장 높습니다.
+- 베이스라인 OA-SORT 대비 **IDF1 +3.1 (DanceTrack), +3.5 (SportsMOT)**. 제안서 목표(+1.0)의 3배입니다.
+- **SportsMOT 45개 시퀀스 중 43개**에서 IDF1이 올랐습니다. 틀린 ID로 추적된 시간은 **최대 17%** 줄었습니다.
+- **Training-free, appearance-free, online.** 박스 위치, 속도, 크기만 씁니다.
+- **Plug-and-play.** Hybrid-SORT에 붙여도 같은 효과가 납니다(IDF1 +0.84, 떨어진 시퀀스 0개).
+
+### Pipeline
+
+**① R-grave: 겹친 채 사라진 박스를 보관했다가, 다시 나타나면 같은 ID로 잇는다**
+
+<p align="center"><img src="assets/rgrave.jpg" width="800"/></p>
+
+**② 여러 프레임 재연결: 새 ID를 5프레임 지켜본 뒤, 예전 ID로 바꾼다**
+
+<p align="center"><img src="assets/multiframe_relink.jpg" width="800"/></p>
+
+### Example (DanceTrack val 0047)
+
+OA-SORT는 겹침이 풀린 뒤 새 ID(23)를 주고, TRO-SORT는 원래 ID(10)를 지킵니다. 가운데 칸의 점선은 가려진 사람의 정답 위치입니다.
+
+<p align="center"><img src="assets/example_dancetrack0047.jpg" width="900"/></p>
+
+## Tracking performance
+
+모든 방법에 **같은 YOLOX 검출 결과**를 넣었으므로, 차이는 연결 방법에서만 나옵니다. 설정은 DanceTrack train에서만 골랐고, val과 SportsMOT에서는 한 번만 평가했습니다.
+
+### Results on DanceTrack val set (25 sequences)
+
+| Tracker | Appearance | HOTA | AssA | IDF1 | IDSW |
+| :--- | :--: | :--: | :--: | :--: | :--: |
+| DeepSORT | ✓ | 40.18 | 23.15 | 38.51 | 4161 |
+| ByteTrack | | 47.26 | 31.73 | 52.03 | 1933 |
+| OC-SORT | | 51.98 | 35.02 | 51.40 | 1922 |
+| Hybrid-SORT | | 59.22 | 44.58 | 60.42 | 1705 |
+| OA-SORT (reproduced, baseline) | | 60.24 | 46.08 | 61.18 | 1672 |
+| **TRO-SORT (ours)** | | **60.91** | **47.43** | **64.32** | 1784 |
+
+### Results on SportsMOT val set (45 sequences)
+
+| Tracker | Appearance | HOTA | AssA | IDF1 | IDSW |
+| :--- | :--: | :--: | :--: | :--: | :--: |
+| DeepSORT | ✓ | 60.96 | 48.50 | 66.84 | 1570 |
+| ByteTrack | | 65.96 | 56.04 | 75.29 | 970 |
+| OC-SORT | | 72.96 | 61.30 | 73.78 | 1202 |
+| Hybrid-SORT | | 76.12 | 66.08 | 77.60 | 852 |
+| OA-SORT (reproduced, baseline) | | 76.51 | 66.71 | 78.02 | 828 |
+| **TRO-SORT (ours)** | | **78.45** | **70.21** | **81.52** | 1076 |
+
+### Improvement over OA-SORT
+
+| | DanceTrack val | SportsMOT val |
+| :--- | :--: | :--: |
+| IDF1 (95% CI, sequence bootstrap) | **+3.19** [+1.91, +4.61] | **+3.61** [+2.74, +4.50] |
+| HOTA (95% CI) | +0.94 [+0.27, +1.61] | **+2.05** [+1.50, +2.65] |
+| Sequences with higher IDF1 | 20 / 25 | **43 / 45** |
+| Frames tracked with a wrong ID | −8.3% | **−17.0%** |
+| Wrong-ID runs longer than 50 frames | 426 → 384 | 395 → 321 |
+
+**Notes**
+- **IDSW가 늘어난 이유:** online 방식은 판정 전 몇 프레임을 새 ID로 내보냅니다. 그래서 원래 ID로 돌아오는 순간이 교체 1회로 더 세어집니다. 틀린 ID로 지낸 시간은 오히려 줄었습니다.
+- **Delayed 방식:** 9프레임 지연을 허용하는 Delayed 방식(기본 설정)은 IDSW도 줄입니다.
+  - DanceTrack: 1672 → 1599
+  - SportsMOT: 828 → 698
+- **OA-SORT 논문 수치:** DanceTrack val HOTA는 61.5입니다. 논문은 다른 검출을 써서 위 표와 직접 비교할 수는 없습니다.
+
+## Method
+
+**TRO-SORT = OA-SORT + R-grave + 여러 프레임 재연결 (online)**
+
+### R-grave (inside the tracker)
+1. 추적기가 지운 트랙 중 **다른 사람과 겹친 채(IoU ≥ 0.1) 사라진 트랙**만 최대 60프레임 동안 보관합니다.
+2. 새 트랙을 만들기 직전에, 남은 고신뢰 검출을 보관 트랙의 예상 위치와 비교합니다. 예상 위치는 마지막 속도로 이어 그린 위치입니다.
+   - `cost = 거리 / 키 + |log(키 비율)|`
+3. 1등 비용 ≤ 1.0이고 2등보다 0.2 이상 낮을 때만 예전 ID를 붙입니다. 칼만 상태는 새로 시작합니다.
+
+### Multi-frame relink (on the tracker output)
+1. 새 ID가 생기면 **K = 5**프레임 동안 궤적을 모읍니다.
+2. 최근 **W = 90**프레임 안에 끊긴 ID만 후보로 봅니다.
+3. **양방향 비용**으로 판정합니다. 끊긴 궤적은 앞으로, 새 궤적은 뒤로 이어 그려서 둘 다 가까운지 봅니다.
+4. 1등 비용 ≤ 2.0이고 2등보다 0.5 이상 낮으면, 판정 이후 프레임부터 예전 ID로 내보냅니다. 미래 프레임은 쓰지 않습니다.
+
+## Installation
+
+WSL2 Ubuntu 24.04, Python 3.11, PyTorch 2.6 (CUDA 12.4)에서 실험했습니다. 추적기와 검출기는 [Hybrid-SORT](https://github.com/ymzis69/HybridSORT) 저장소를 기반으로 합니다.
+
+```shell
+git clone https://github.com/6hamuge/TRO-SORT.git
+cd TRO-SORT
+bash occflow/scripts/setup_wsl.sh   # Hybrid-SORT, TrackEval, 의존성 설치
+```
+
+## Data preparation
+
+[DanceTrack](https://github.com/DanceTrack/DanceTrack)과 [SportsMOT](https://github.com/MCG-NJU/SportsMOT)을 받아 Hybrid-SORT와 같은 구조로 둡니다. 검출 가중치는 Hybrid-SORT Model Zoo의 DanceTrack용 YOLOX를 씁니다.
+
+```
+<DATA_ROOT>
+├── dancetrack
+│   ├── train
+│   └── val
+└── sportsmot
+    └── val
+```
+
+## Tracking
+
+```shell
+# 1) OA-SORT + R-grave (DanceTrack val)
+bash occflow/scripts/run_final.sh
+
+# 2) 여러 프레임 재연결 (R-grave 출력 위, 최종 설정)
+python margin_signal/relink_stream.py --res <R-grave output dir> --seqmap <seqmap.txt> \
+    --out <output dir> --online 1 --K 5 --W 90 --max_cost 2.0
+```
+
+- 검출 결과는 처음 실행할 때 캐시로 저장되고, 이후에는 모든 방법이 같은 캐시를 씁니다.
+- `run_oa_flow.py`의 `--modes`로 `oa_sort`, `oa_relink_grave`, `hybrid`, `hy_relink_grave`를 고를 수 있습니다.
+
+## Repository structure
+
+```
+├── notebooks/            # OA-SORT 재현 노트북 (Colab)
+├── src/oa_sort/          # OA-SORT 재현 코드
+├── occflow/
+│   ├── occflow/integration/oa_flow.py      # R-grave 구현
+│   ├── occflow/integration/run_oa_flow.py  # 실행 진입점
+│   ├── tools/            # 실패 원인 분석, 오라클 실험
+│   └── docs/             # 실험 보고서
+└── margin_signal/        # 여러 프레임 재연결 (relink_stream.py), ID 교환 분석
+```
+
+## Team
+
+| 이름 | 역할 |
+| :--- | :--- |
+| **성유진** ([@yujinsung03](https://github.com/yujinsung03)) | OA-SORT BAM 검증, 여러 프레임 재연결 online 옵션 구현, 발표 (동기, OA-SORT, 향후 과제) |
+| **정채영** ([@6hamuge](https://github.com/6hamuge)) | OA-SORT 재현, 한계 분석, 여러 프레임 재연결(Delayed) 설계, ID 교환 분석, SportsMOT 실험 |
+| **이연우** ([@kieraywlee](https://github.com/kieraywlee)) | 실패 원인 분석, R-grave 설계와 구현, 재연결 설정 튜닝, 기존 추적기 비교 |
+
+## Acknowledgement
+
+이 프로젝트는 [Hybrid-SORT](https://github.com/ymzis69/HybridSORT), [OC-SORT](https://github.com/noahcao/OC_SORT), [ByteTrack](https://github.com/ifzhang/ByteTrack), [TrackEval](https://github.com/JonathonLuiten/TrackEval)의 코드를 바탕으로 합니다. 좋은 코드를 공개해 준 저자들께 감사드립니다.
+
+## References
+
+- OA-SORT · (authors TBD), CVPR 2026
+- Hybrid-SORT · Yang et al., AAAI 2024
+- OC-SORT · Cao et al., CVPR 2023
+- ByteTrack · Zhang et al., ECCV 2022
+- DeepSORT · Wojke et al., ICIP 2017
+- MotionTrack · Qin et al., CVPR 2023
+- DanceTrack · Sun et al., CVPR 2022
+- SportsMOT · Cui et al., ICCV 2023
