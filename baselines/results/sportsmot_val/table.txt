@@ -1,0 +1,32 @@
+
+Evaluating 7 tracker(s) on 45 sequence(s) for 1 class(es) on MotChallenge2DBox dataset using the following metrics: HOTA, CLEAR, Identity, Count
+
+
+Evaluating ByteTrack
+
+
+Evaluating OC-SORT
+
+
+Evaluating DeepSORT
+
+
+Evaluating OA-SORT
+
+
+Evaluating R-grave
+
+
+Evaluating online
+
+
+Evaluating online_tuned
+
+tracker          HOTA   AssA   IDF1  IDSW   wrongF   runM    p90  >=50
+ByteTrack       65.96  56.04  75.29   970    67334   42.8    129   437
+OC-SORT         72.96  61.30  73.78  1202    69337   38.2    117   451
+DeepSORT        60.96  48.50  66.84  1570    89217   43.4    134   583
+OA-SORT         76.51  66.71  78.02   828    59054   42.5    135   395
+R-grave         76.47  66.64  78.01   828    59089   42.5    135   395
+online          77.25  68.04  79.43   940    55089   39.7    124   363
+online_tuned    78.45  70.21  81.52  1076    49002   35.2    112   321
