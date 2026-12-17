@@ -3,6 +3,9 @@
 relink_delayed.py 는 시퀀스 전체를 읽고 계산하며, 중복 라벨의 '주인'을 최종 상태로 정해서 나중 프레임의 정보가 섞일 수 있다.
 여기서는 아직 도착하지 않은 프레임에 접근할 수 없게 만들어 확인한다. 설정 이름과 비용은 relink_delayed.py 와 같다.
   python relink_stream.py --res RES --seqmap SEQMAP --out OUT [--max_cost -1 이면 입력 그대로]
+
+기본값이 TRO-SORT 최종 설정입니다 (online, K=5, W=90, max_cost=2.0; README 표의 수치).
+처음 실험한 Delayed 설정(9프레임 지연)은 --online 0 --K 10 --W 30 --max_cost 1.0 입니다.
 """
 import argparse
 import os
@@ -103,8 +106,8 @@ def main():
     ap = argparse.ArgumentParser()
     for k in ("res", "seqmap", "out"):
         ap.add_argument("--" + k, required=True)
-    for k, t, d in (("K", int, 10), ("W", int, 30), ("max_cost", float, 1.0), ("margin", float, 0.5),
-                    ("lam", float, 1.0), ("cap", int, 10), ("vel_len", int, 5), ("contact", int, 0), ("online", int, 0)):
+    for k, t, d in (("K", int, 5), ("W", int, 90), ("max_cost", float, 2.0), ("margin", float, 0.5),
+                    ("lam", float, 1.0), ("cap", int, 10), ("vel_len", int, 5), ("contact", int, 0), ("online", int, 1)):
         ap.add_argument("--" + k, type=t, default=d)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)

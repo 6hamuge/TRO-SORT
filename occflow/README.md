@@ -1,5 +1,7 @@
 # occflow — 가림 영역의 시간적 위치 변화를 활용한 연결 보조 (DanceTrack)
 
+> **TRO-SORT를 돌리려면 저장소 루트의 [README](../README.md)를 보세요.** 이 문서는 R-grave 이전의 '가림 흐름' 실험 기록입니다. R-grave 설명은 [docs/README_rgrave.md](docs/README_rgrave.md)에 있습니다.
+
 재현한 OA-SORT(`baseline/OA-SORT_DanceTrack_Val_Colab.ipynb`) 위에 **바운딩 박스 교집합(가림 대리 영역)의
 박스 내 상대 위치 흐름**을 보조 단서로 얹는 실험 코드다. baseline 노트북은 수정하지 않는다.
 

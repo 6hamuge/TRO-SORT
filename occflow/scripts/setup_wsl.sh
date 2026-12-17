@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# WSL2(Ubuntu) / Linux 에서 baseline 노트북과 같은 환경을 구성한다.
-#   bash setup_wsl.sh            # 전체 (패키지, HybridSORT, venv, 재현 코드 추출, 데이터, 가중치)
+# WSL2(Ubuntu) / Linux 에서 실험 환경을 구성한다 (NVIDIA GPU + CUDA 12.x 드라이버 필요).
+#   bash setup_wsl.sh            # 전체 (패키지, HybridSORT, venv, OA-SORT 코드, 데이터, 가중치, TrackEval)
 #   STEP=data bash setup_wsl.sh  # 특정 단계만: apt | repo | venv | code | data | weights | trackeval
 # 결과 위치: OCC_ROOT (기본 ~/occ)
 set -euo pipefail
 
 OCC_ROOT="${OCC_ROOT:-$HOME/occ}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OCCFLOW="$(dirname "$HERE")"                                   # occflow 저장소
-NOTEBOOK="${NOTEBOOK:-$(dirname "$OCCFLOW")/baseline/OA-SORT_DanceTrack_Val_Colab.ipynb}"
+OCCFLOW="$(dirname "$HERE")"                                   # occflow 폴더
+OA_SRC="$(dirname "$OCCFLOW")/src/oa_sort"                     # OA-SORT 재현 코드 (저장소에 포함)
+HYBRIDSORT_COMMIT=396f8d30db13304c0cbaf1dcf2e16ded93ce1701     # 실험에 쓴 Hybrid-SORT 커밋
 REPO="$OCC_ROOT/HybridSORT"
 VENV="$OCC_ROOT/venv"
 PY="$VENV/bin/python"
@@ -23,14 +24,16 @@ want() { [[ "$STEP" == all || "$STEP" == "$1" ]]; }
 if want apt; then
   echo "== apt"
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update -qq
-  apt-get install -y -qq git curl unzip build-essential ca-certificates >/dev/null
+  SUDO=""; [[ "$(id -u)" == 0 ]] || SUDO=sudo
+  $SUDO apt-get update -qq
+  $SUDO apt-get install -y -qq git curl unzip build-essential ca-certificates >/dev/null
   command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 fi
 
 if want repo; then
   echo "== HybridSORT"
   [[ -d "$REPO/.git" ]] || git clone -q https://github.com/ymzis69/HybridSORT.git "$REPO"
+  git -C "$REPO" checkout -q "$HYBRIDSORT_COMMIT"
   git -C "$REPO" rev-parse HEAD
 fi
 
@@ -49,22 +52,10 @@ if want venv; then
 fi
 
 if want code; then
-  echo "== 노트북에서 재현 코드 추출 -> $CODE_DIR"
+  echo "== OA-SORT 재현 코드 -> $CODE_DIR"
   mkdir -p "$CODE_DIR"
-  python3 - "$NOTEBOOK" "$CODE_DIR" <<'EOF'
-import json, re, sys
-from pathlib import Path
-nb = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-out = Path(sys.argv[2])
-src = "\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code")
-for var, name in (("OA_SOURCE", "oa_sort_impl.py"), ("RUNNER_SOURCE", "oa_sort_val_runner.py"),
-                  ("EVAL_SOURCE", "evaluate_trackeval.py")):
-    m = re.search(var + r" = r'''(.*?)'''", src, re.S)
-    if not m:
-        raise SystemExit("notebook: %s not found" % var)
-    (out / name).write_text(m.group(1), encoding="utf-8")
-    print("  wrote", out / name)
-EOF
+  cp "$OA_SRC"/oa_sort_impl.py "$OA_SRC"/oa_sort_val_runner.py "$OA_SRC"/evaluate_trackeval.py "$CODE_DIR"/
+  ls "$CODE_DIR"
 fi
 
 if want data; then
