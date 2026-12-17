@@ -49,7 +49,8 @@ def occlusion_coefficients(boxes, image_hw, config):
                 > np.maximum(clipped[:, None, :2], clipped[None, :, :2])).all(axis=2)
     np.fill_diagonal(overlap, False)
     bottoms = clipped[:, 3]
-    occludes = overlap & ((bottoms[None, :] - bottoms[:, None]) >= config.depth_pixels)
+    # Eq. 12: b_j - b_i > thre_occ (strict).
+    occludes = overlap & ((bottoms[None, :] - bottoms[:, None]) > config.depth_pixels)
     blocked = np.flatnonzero(occludes.any(axis=1))
     if not len(blocked):
         return coefficients

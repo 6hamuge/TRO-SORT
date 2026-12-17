@@ -101,7 +101,7 @@ OA-SORT는 겹침이 풀린 뒤 새 ID(23)를 주고, TRO-SORT는 원래 ID(10)�
 
 **Notes**
 - **IDSW가 늘어난 이유:** online 방식은 판정 전 몇 프레임을 새 ID로 내보냅니다. 그래서 원래 ID로 돌아오는 순간이 교체 1회로 더 세어집니다. 틀린 ID로 지낸 시간은 오히려 줄었습니다.
-- **Delayed 방식:** 9프레임 지연을 허용하는 Delayed 방식(기본 설정)은 IDSW도 줄입니다.
+- **Delayed 방식:** 9프레임 지연을 허용하는 Delayed 방식(`--online 0 --K 10 --W 30 --max_cost 1.0`)은 IDSW도 줄입니다. IDF1은 DanceTrack 63.94로 표의 online 설정보다 조금 낮습니다.
   - DanceTrack: 1672 → 1599
   - SportsMOT: 828 → 698
 - **OA-SORT 논문 수치:** DanceTrack val HOTA는 61.5입니다. 논문은 다른 검출을 써서 위 표와 직접 비교할 수는 없습니다.
@@ -124,52 +124,90 @@ OA-SORT는 겹침이 풀린 뒤 새 ID(23)를 주고, TRO-SORT는 원래 ID(10)�
 
 ## Installation
 
-WSL2 Ubuntu 24.04, Python 3.11, PyTorch 2.6 (CUDA 12.4)에서 실험했습니다. 추적기와 검출기는 [Hybrid-SORT](https://github.com/ymzis69/HybridSORT) 저장소를 기반으로 합니다.
+Linux 또는 WSL2와 NVIDIA GPU가 필요합니다. 실험 환경은 WSL2 Ubuntu 24.04, Python 3.11, PyTorch 2.6 (CUDA 12.4), RTX 3060 12GB입니다. 검출기와 추적기는 [Hybrid-SORT](https://github.com/ymzis69/HybridSORT) 저장소(커밋 `396f8d3`)를 그대로 가져다 씁니다.
 
 ```shell
 git clone https://github.com/6hamuge/TRO-SORT.git
 cd TRO-SORT
-bash occflow/scripts/setup_wsl.sh   # Hybrid-SORT, TrackEval, 의존성 설치
+bash occflow/scripts/setup_wsl.sh
 ```
+
+`setup_wsl.sh`는 아래를 모두 `~/occ`(바꾸려면 `OCC_ROOT=...`)에 준비합니다. 단계 하나만 다시 하려면 `STEP=<단계> bash occflow/scripts/setup_wsl.sh`를 씁니다.
+
+| 단계 | 하는 일 |
+| :--- | :--- |
+| `apt` | git, curl, unzip, 빌드 도구, [uv](https://github.com/astral-sh/uv) 설치 (root가 아니면 sudo 사용) |
+| `repo` | Hybrid-SORT를 받아 실험에 쓴 커밋으로 고정 |
+| `venv` | Python 3.11 가상환경과 패키지 (`numpy==1.23.5` 등 실험과 같은 버전) |
+| `code` | `src/oa_sort/`의 OA-SORT 재현 코드를 복사 |
+| `data` | DanceTrack val (약 4.2GB) |
+| `weights` | Hybrid-SORT Model Zoo의 DanceTrack용 YOLOX-X (`bytetrack_dance_model.pth.tar`, sha256 `b8d1afba…3321`) |
+| `trackeval` | 평가용 TrackEval 가상환경 |
+
+가중치 자동 다운로드(Google Drive)가 막히면 [Hybrid-SORT](https://github.com/ymzis69/HybridSORT) README의 Model Zoo에서 직접 받아 `~/occ/HybridSORT/pretrained/`에 두세요.
 
 ## Data preparation
 
-[DanceTrack](https://github.com/DanceTrack/DanceTrack)과 [SportsMOT](https://github.com/MCG-NJU/SportsMOT)을 받아 Hybrid-SORT와 같은 구조로 둡니다. 검출 가중치는 Hybrid-SORT Model Zoo의 DanceTrack용 YOLOX를 씁니다.
+`setup_wsl.sh`가 DanceTrack val을 아래처럼 둡니다. 이미 받은 데이터가 있으면 같은 구조로 두거나 링크하면 됩니다.
 
 ```
-<DATA_ROOT>
-├── dancetrack
-│   ├── train
-│   └── val
-└── sportsmot
-    └── val
+~/occ/data
+├── val/dancetrack0004/{img1, gt, seqinfo.ini} ...
+└── val_seqmap.txt
 ```
 
-## Tracking
+## Tracking and evaluation
 
 ```shell
-# 1) OA-SORT + R-grave (DanceTrack val)
-bash occflow/scripts/run_final.sh
-
-# 2) 여러 프레임 재연결 (R-grave 출력 위, 최종 설정)
-python margin_signal/relink_stream.py --res <R-grave output dir> --seqmap <seqmap.txt> \
-    --out <output dir> --online 1 --K 5 --W 90 --max_cost 2.0
+bash scripts/run_dancetrack.sh
 ```
 
-- 검출 결과는 처음 실행할 때 캐시로 저장되고, 이후에는 모든 방법이 같은 캐시를 씁니다.
-- `run_oa_flow.py`의 `--modes`로 `oa_sort`, `oa_relink_grave`, `hybrid`, `hy_relink_grave`를 고를 수 있습니다.
+DanceTrack val 25개 시퀀스에서 세 방법을 같은 검출로 돌리고 평가합니다.
+
+1. YOLOX로 검출하고, OA-SORT와 OA-SORT + R-grave를 돌립니다. 검출은 `results_tro/det_cache`에 저장돼 다시 돌릴 때는 검출을 건너뜁니다.
+2. R-grave 출력에 여러 프레임 재연결(online, K=5, W=90, max_cost=2.0)을 붙입니다. 이것이 TRO-SORT입니다.
+3. TrackEval로 HOTA, AssA, IDF1, IDSW를 계산합니다.
+
+결과는 `~/occ/results_tro/`에 생깁니다.
+
+```
+results_tro
+├── runs/oa_sort/<seq>.txt            # OA-SORT (MOT 형식)
+├── runs/oa_relink_grave/<seq>.txt    # + R-grave
+├── runs/tro_sort/<seq>.txt           # TRO-SORT
+└── eval.txt, eval/metrics.json       # 평가
+```
+
+`eval.txt`가 위 표와 같아야 합니다.
+
+```
+tracker          HOTA   AssA   IDF1  IDSW   wrongF   runM    p90  >=50
+OA-SORT         60.24  46.08  61.18  1672    77236   25.3     72   426
+R-grave         60.59  46.63  62.09  1662    75297   25.0     70   413
+TRO-SORT        60.91  47.43  64.32  1784    70834   23.7     66   384
+```
+
+- 일부 시퀀스만: `SEQS="dancetrack0004 dancetrack0047" bash scripts/run_dancetrack.sh`
+- 재연결만 따로: `python margin_signal/relink_stream.py --res <R-grave 출력 폴더> --seqmap <seqmap.txt> --out <OUT>`. 기본값이 최종 설정입니다. 검출이나 GPU 없이 CPU로 돕니다.
+- 비교용 결과 파일: `results/dancetrack_val/tro_sort/`에 TRO-SORT의 시퀀스별 출력(`data/`)과 평가 결과(`eval.txt`, `metrics.json`)가 있습니다.
+- 소요 시간 (RTX 3060 12GB): 설치 약 15분(데이터 다운로드 포함), `run_dancetrack.sh` 약 1시간 10분(시퀀스당 약 3분, 대부분 YOLOX 검출). 중간에 멈추면 같은 명령을 다시 실행하세요. 끝난 시퀀스는 건너뜁니다.
 
 ## Repository structure
 
 ```
-├── notebooks/            # OA-SORT 재현 노트북 (Colab)
-├── src/oa_sort/          # OA-SORT 재현 코드
+├── scripts/run_dancetrack.sh       # 검출 → OA-SORT, R-grave → 재연결 → 평가 (위 Tracking)
+├── src/oa_sort/                    # OA-SORT 재현 코드 (Hybrid-SORT 위에 OAO, BAM을 붙임)
 ├── occflow/
+│   ├── scripts/setup_wsl.sh        # 환경 준비 (위 Installation)
 │   ├── occflow/integration/oa_flow.py      # R-grave 구현
-│   ├── occflow/integration/run_oa_flow.py  # 실행 진입점
-│   ├── tools/            # 실패 원인 분석, 오라클 실험
-│   └── docs/             # 실험 보고서
-└── margin_signal/        # 여러 프레임 재연결 (relink_stream.py), ID 교환 분석
+│   ├── occflow/integration/run_oa_flow.py  # 시퀀스 1개 실행 (검출 캐시 + 여러 모드)
+│   ├── tools/, docs/               # 실패 원인 분석, 오라클 실험, 보고서
+├── margin_signal/
+│   ├── relink_stream.py            # 여러 프레임 재연결
+│   ├── eval_modes.py               # TrackEval + 틀린 ID 프레임 수
+│   └── scripts/                    # 서버 실험 기록 (경로 고정, 기록용)
+├── notebooks/                      # OA-SORT 재현 노트북 (Colab)
+└── results/                        # 비교용 결과 파일
 ```
 
 ## Team
