@@ -71,7 +71,7 @@ OA-SORT는 겹침이 풀린 뒤 새 ID(23)를 주고, TRO-SORT는 원래 ID(10)�
 
 | Tracker | Appearance | HOTA | AssA | IDF1 | IDSW |
 | :--- | :--: | :--: | :--: | :--: | :--: |
-| DeepSORT | ✓ | 40.18 | 23.15 | 38.51 | 4161 |
+| DeepSORT | ✓ | 45.89 | 29.94 | 46.68 | 2922 |
 | ByteTrack | | 47.26 | 31.73 | 52.03 | 1933 |
 | OC-SORT | | 51.98 | 35.02 | 51.40 | 1922 |
 | Hybrid-SORT | | 59.22 | 44.58 | 60.42 | 1705 |
@@ -82,7 +82,7 @@ OA-SORT는 겹침이 풀린 뒤 새 ID(23)를 주고, TRO-SORT는 원래 ID(10)�
 
 | Tracker | Appearance | HOTA | AssA | IDF1 | IDSW |
 | :--- | :--: | :--: | :--: | :--: | :--: |
-| DeepSORT | ✓ | 60.96 | 48.50 | 66.84 | 1570 |
+| DeepSORT | ✓ | 63.84 | 52.97 | 71.51 | 1145 |
 | ByteTrack | | 65.96 | 56.04 | 75.29 | 970 |
 | OC-SORT | | 72.96 | 61.30 | 73.78 | 1202 |
 | Hybrid-SORT | | 76.12 | 66.08 | 77.60 | 852 |
@@ -206,6 +206,7 @@ TRO-SORT        60.91  47.43  64.32  1784    70834   23.7     66   384
 │   ├── relink_stream.py            # 여러 프레임 재연결
 │   ├── eval_modes.py               # TrackEval + 틀린 ID 프레임 수
 │   └── scripts/                    # 서버 실험 기록 (경로 고정, 기록용)
+├── baselines/                      # 기존 추적기 비교 (DeepSORT, ByteTrack, OC-SORT, Hybrid-SORT)
 ├── notebooks/                      # OA-SORT 재현 노트북 (Colab)
 └── results/                        # 비교용 결과 파일
 ```
