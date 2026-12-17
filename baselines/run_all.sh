@@ -10,7 +10,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 
 : "${PY:=python}"                          # HybridSORT 가 돌아가는 파이썬
 : "${EPY:=$PY}"                            # TrackEval 이 설치된 파이썬
-: "${HYBRIDSORT:=/root/occ/HybridSORT}"    # 추적기 원본 코드 + DeepSORT ReID 가중치(pretrained/)
+: "${HYBRIDSORT:=/root/occ/HybridSORT}"    # 추적기 원본 코드 + DeepSORT ReID 가중치(pretrained/ckpt.t7)
 : "${EVAL_CODE:=$HERE/../margin_signal}"   # eval_modes.py, paired_test.py (여러 프레임 재연결 PR 에 포함)
 : "${OUT:=/root/occ/baselines}"            # 추적 결과와 평가 작업 폴더
 
@@ -37,7 +37,7 @@ run() {  # split tracker [seqs]
 }
 
 if [[ ${1:-} == smoke ]]; then
-  for t in byte ocsort deepsort; do run val $t dancetrack0004; wc -l "$OUT/smoke/$t/dancetrack0004.txt"; done
+  for t in byte ocsort deepsort_bt; do run val $t dancetrack0004; wc -l "$OUT/smoke/$t/dancetrack0004.txt"; done
   exit 0
 fi
 
@@ -47,14 +47,14 @@ for sp in val sports; do
   run $sp byte   > "$OUT/logs/${sp}_byte.log" 2>&1 &
   run $sp ocsort > "$OUT/logs/${sp}_ocsort.log" 2>&1 &
 done
-run val deepsort    > "$OUT/logs/val_deepsort.log" 2>&1
-run sports deepsort > "$OUT/logs/sports_deepsort.log" 2>&1
+run val deepsort_bt    > "$OUT/logs/val_deepsort_bt.log" 2>&1
+run sports deepsort_bt > "$OUT/logs/sports_deepsort_bt.log" 2>&1
 wait
 
 ev() {  # split gt_root seqmap oa rgrave tro
   local sp=$1 gt=$2 sm=$3 oa=$4 rg=$5 tro=$6 w=$OUT/eval_$1
   (cd "$EVAL_CODE" && $EPY eval_modes.py --gt_root "$gt" --seqmap "$sm" --work "$w" --tracker \
-      ByteTrack="$OUT/$sp/byte" OC-SORT="$OUT/$sp/ocsort" DeepSORT="$OUT/$sp/deepsort" \
+      ByteTrack="$OUT/$sp/byte" OC-SORT="$OUT/$sp/ocsort" DeepSORT="$OUT/$sp/deepsort_bt" \
       OA-SORT="$oa" R-grave="$rg" TRO-SORT="$tro") | tee "$OUT/$sp/table.txt"
   (cd "$EVAL_CODE" && $EPY paired_test.py --work "$w" --base OA-SORT --cmp ByteTrack OC-SORT DeepSORT R-grave TRO-SORT \
       > "$OUT/$sp/paired_vs_oasort.log" 2>&1) || true
