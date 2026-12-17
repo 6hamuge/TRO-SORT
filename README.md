@@ -225,7 +225,7 @@ TRO-SORT        60.91  47.43  64.32  1784    70834   23.7     66   384
 
 ## References
 
-- OA-SORT · (authors TBD), CVPR 2026
+- OA-SORT · Li et al., CVPR 2026
 - Hybrid-SORT · Yang et al., AAAI 2024
 - OC-SORT · Cao et al., CVPR 2023
 - ByteTrack · Zhang et al., ECCV 2022
