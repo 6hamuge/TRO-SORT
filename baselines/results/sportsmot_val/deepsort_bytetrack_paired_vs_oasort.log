@@ -1,0 +1,13 @@
+
+Evaluating 2 tracker(s) on 45 sequence(s) for 1 class(es) on MotChallenge2DBox dataset using the following metrics: HOTA, CLEAR, Identity, Count
+
+
+Evaluating OA-SORT
+
+
+Evaluating DeepSORT
+
+DeepSORT     HOTA  diff=-12.698  up/down/tie=0/45/0  sign_p=0.000  CI95=[-13.879,-11.569]  max|d|=28.27
+DeepSORT     AssA  diff=-13.771  up/down/tie=1/44/0  sign_p=0.000  CI95=[-15.835,-11.822]  max|d|=40.51
+DeepSORT     IDF1  diff=-6.145  up/down/tie=4/41/0  sign_p=0.000  CI95=[-7.794,-4.554]  max|d|=25.71
+DeepSORT     IDSW  diff=+7.044  up/down/tie=38/6/1  sign_p=0.000  CI95=[+4.889,+9.444]  max|d|=35.00

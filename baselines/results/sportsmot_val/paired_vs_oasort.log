@@ -1,0 +1,48 @@
+
+Evaluating 7 tracker(s) on 45 sequence(s) for 1 class(es) on MotChallenge2DBox dataset using the following metrics: HOTA, CLEAR, Identity, Count
+
+
+Evaluating OA-SORT
+
+
+Evaluating ByteTrack
+
+
+Evaluating OC-SORT
+
+
+Evaluating DeepSORT
+
+
+Evaluating R-grave
+
+
+Evaluating online
+
+
+Evaluating online_tuned
+
+ByteTrack    HOTA  diff=-10.854  up/down/tie=0/45/0  sign_p=0.000  CI95=[-11.927,-9.801]  max|d|=18.54
+ByteTrack    AssA  diff=-11.148  up/down/tie=0/45/0  sign_p=0.000  CI95=[-12.890,-9.478]  max|d|=24.32
+ByteTrack    IDF1  diff=-2.779  up/down/tie=12/33/0  sign_p=0.002  CI95=[-4.097,-1.509]  max|d|=12.59
+ByteTrack    IDSW  diff=+3.156  up/down/tie=28/10/7  sign_p=0.005  CI95=[+1.244,+5.378]  max|d|=35.00
+OC-SORT      HOTA  diff=-3.647  up/down/tie=6/39/0  sign_p=0.000  CI95=[-4.852,-2.478]  max|d|=12.85
+OC-SORT      AssA  diff=-5.476  up/down/tie=8/37/0  sign_p=0.000  CI95=[-7.491,-3.465]  max|d|=19.88
+OC-SORT      IDF1  diff=-4.179  up/down/tie=8/37/0  sign_p=0.000  CI95=[-5.799,-2.631]  max|d|=20.07
+OC-SORT      IDSW  diff=+8.311  up/down/tie=38/2/5  sign_p=0.000  CI95=[+5.400,+11.756]  max|d|=57.00
+DeepSORT     HOTA  diff=-15.850  up/down/tie=0/45/0  sign_p=0.000  CI95=[-17.352,-14.442]  max|d|=33.94
+DeepSORT     AssA  diff=-18.615  up/down/tie=0/45/0  sign_p=0.000  CI95=[-21.142,-16.244]  max|d|=48.14
+DeepSORT     IDF1  diff=-11.219  up/down/tie=1/44/0  sign_p=0.000  CI95=[-13.633,-9.017]  max|d|=38.56
+DeepSORT     IDSW  diff=+16.489  up/down/tie=44/1/0  sign_p=0.000  CI95=[+13.222,+19.867]  max|d|=48.00
+R-grave      HOTA  diff=-0.042  up/down/tie=0/7/38  sign_p=0.016  CI95=[-0.080,-0.012]  max|d|=0.56
+R-grave      AssA  diff=-0.072  up/down/tie=0/7/38  sign_p=0.016  CI95=[-0.133,-0.021]  max|d|=0.74
+R-grave      IDF1  diff=-0.023  up/down/tie=0/1/44  sign_p=1.000  CI95=[-0.068,+0.000]  max|d|=1.03
+R-grave      IDSW  diff=+0.000  up/down/tie=0/0/45  sign_p=1.000  CI95=[+0.000,+0.000]  max|d|=0.00
+online       HOTA  diff=+0.856  up/down/tie=30/4/11  sign_p=0.000  CI95=[+0.503,+1.239]  max|d|=5.18
+online       AssA  diff=+1.499  up/down/tie=30/4/11  sign_p=0.000  CI95=[+0.915,+2.135]  max|d|=7.20
+online       IDF1  diff=+1.590  up/down/tie=29/2/14  sign_p=0.000  CI95=[+1.030,+2.182]  max|d|=6.92
+online       IDSW  diff=+2.489  up/down/tie=31/0/14  sign_p=0.000  CI95=[+1.578,+3.600]  max|d|=18.00
+online_tuned HOTA  diff=+2.052  up/down/tie=39/5/1  sign_p=0.000  CI95=[+1.502,+2.650]  max|d|=8.00
+online_tuned AssA  diff=+3.638  up/down/tie=39/5/1  sign_p=0.000  CI95=[+2.697,+4.631]  max|d|=12.01
+online_tuned IDF1  diff=+3.608  up/down/tie=43/1/1  sign_p=0.000  CI95=[+2.740,+4.497]  max|d|=12.02
+online_tuned IDSW  diff=+5.511  up/down/tie=43/1/1  sign_p=0.000  CI95=[+4.111,+7.178]  max|d|=29.00
